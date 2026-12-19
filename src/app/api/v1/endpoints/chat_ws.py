@@ -1,0 +1,40 @@
+"""Realtime chat over WebSocket.
+
+Protocol (JSON text frames):
+
+Client -> server
+    {"type": "message", "content": "Hello!"}   ask something (the conversation is remembered)
+    {"type": "reset"}                          forget the conversation
+
+Server -> client
+    {"type": "start"}                          an answer is starting
+    {"type": "delta", "content": "Hel"}        a piece of the answer
+    {"type": "done", "content": "Hello..."}    the answer is complete (full text)
+    {"type": "reset"}                          conversation cleared
+    {"type": "error", "code": "...", "detail": "...", "retryable": bool, "retry_after": float | null,
+     "interrupted": bool}
+        Something went wrong; the connection stays open.
+        `interrupted` is true when an answer had started: discard its partial text.
+        `retry_after` is how many seconds to wait before retrying, when known.
+
+Error codes: invalid_json, invalid_message, message_too_long, timeout, provider_unavailable,
+rate_limited, provider_auth, provider_rejected, provider_error, internal_error.
+"""
+
+import logging
+from contextlib import aclosing
+from typing import Annotated, Any
+
+import openai
+from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect
+from starlette.websockets import WebSocketState
+
+from app.core.config import Settings, get_settings
+from app.core.errors import INTERNAL_ERROR, ErrorInfo, classify_provider_error
+from app.services.llm import LLMService, get_llm_service
+
+logger = logging.getLogger(__name__)
+
+router = APIRouter(prefix="/chat", tags=["chat"])
+
+MAX_MESSAGE_LENGTH = 8000
