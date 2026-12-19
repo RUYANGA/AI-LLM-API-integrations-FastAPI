@@ -27,3 +27,8 @@ class Settings(BaseSettings):
     llm_timeout_seconds: Annotated[float, Field(gt=0)]
     llm_max_retries: Annotated[int, Field(ge=0)]
     system_instructions: str
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
