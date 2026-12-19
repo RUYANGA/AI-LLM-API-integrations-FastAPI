@@ -72,3 +72,35 @@ def test_upload_rejects_empty_document() -> None:
 def test_upload_rejects_corrupt_document() -> None:
     r = client.post(URL, files={"file": ("broken.docx", b"not a real docx", "application/octet-stream")})
     assert r.status_code == 415
+
+
+
+class ConversationLLM(FakeLLM):
+    """Answers with how many messages it received, so tests can check the history."""
+
+    async def ask_conversation_stream(self, messages: list[dict[str, str]]) -> AsyncIterator[str]:
+        yield f"seen {len(messages)}: "
+        yield messages[-1]["content"]
+
+
+def test_websocket_chat_streams_and_remembers() -> None:
+    app.dependency_overrides[get_llm_service] = lambda: ConversationLLM()
+    try:
+        with client.websocket_connect("/api/v1/chat/ws") as ws:
+            ws.send_json({"type": "message", "content": "hi"})
+            assert ws.receive_json() == {"type": "start"}
+            assert ws.receive_json() == {"type": "delta", "content": "seen 1: "}
+            assert ws.receive_json() == {"type": "delta", "content": "hi"}
+            assert ws.receive_json() == {"type": "done", "content": "seen 1: hi"}
+
+            ws.send_json({"type": "message", "content": "again"})
+            frames = [ws.receive_json() for _ in range(4)]
+            assert frames[-1] == {"type": "done", "content": "seen 3: again"}  # user, assistant, user
+
+            ws.send_json({"type": "reset"})
+            assert ws.receive_json() == {"type": "reset"}
+            ws.send_json({"type": "message", "content": "fresh"})
+            frames = [ws.receive_json() for _ in range(4)]
+            assert frames[-1]["content"] == "seen 1: fresh"
+    finally:
+        app.dependency_overrides[get_llm_service] = lambda: FakeLLM()
