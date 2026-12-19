@@ -21,3 +21,16 @@ class ErrorInfo:
         data = asdict(self)
         data.pop("status_code")
         return data
+
+
+def _retry_after(exc: openai.APIStatusError) -> float | None:
+    """Seconds to wait before retrying, if the provider said. Checks retry-after-ms first, like the SDK."""
+    headers = exc.response.headers
+    for name, scale in (("retry-after-ms", 1000), ("retry-after", 1)):
+        try:
+            seconds = float(headers[name]) / scale
+        except (KeyError, ValueError):
+            continue
+        if seconds > 0:
+            return seconds
+    return None
