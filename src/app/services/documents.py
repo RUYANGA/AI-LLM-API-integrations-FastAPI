@@ -61,7 +61,9 @@ def _pptx(data: bytes) -> str:
     presentation = pptx.Presentation(io.BytesIO(data))
     parts = []
     for i, slide in enumerate(presentation.slides, 1):
-        texts = [shape.text_frame.text for shape in slide.shapes if shape.has_text_frame and shape.text_frame.text.strip()]
+        texts = [
+            shape.text_frame.text for shape in slide.shapes if shape.has_text_frame and shape.text_frame.text.strip()
+        ]
         if texts:
             parts.append(f"[Slide {i}]\n" + "\n".join(texts))
     return "\n\n".join(parts)
@@ -111,5 +113,7 @@ def extract_text(filename: str | None, data: bytes) -> str:
     except Exception as exc:  # corrupt or mislabelled file
         raise UnsupportedFileError("The file could not be read. It may be damaged or not match its extension.") from exc
     if not text.strip():
-        raise EmptyDocumentError("No readable text found in the document (scanned PDFs and images of text are not supported).")
+        raise EmptyDocumentError(
+            "No readable text found in the document (scanned PDFs and images of text are not supported)."
+        )
     return text
