@@ -30,3 +30,5 @@ testpaths = ["tests"]
 [tool.fastapi]
 entrypoint = "app.main:app"
 
+[tool.setuptools.package-data]
+app = ["static/*.html"]
