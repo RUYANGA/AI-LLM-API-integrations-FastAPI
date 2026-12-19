@@ -20,3 +20,9 @@ client = TestClient(app)
 
 def test_health() -> None:
     assert client.get("/health").json() == {"status": "ok"}
+
+
+def test_chat_stream() -> None:
+    r = client.post("/api/v1/chat/stream", json={"message": "hi"})
+    assert r.status_code == 200
+    assert r.text == "echo: hi"
