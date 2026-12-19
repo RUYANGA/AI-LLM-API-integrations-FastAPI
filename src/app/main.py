@@ -16,6 +16,13 @@ logger = logging.getLogger(__name__)
 
 def create_app() -> FastAPI:
     settings = get_settings()
+    setup_logging(
+        level=settings.log_level,
+        sdk_level=settings.llm_sdk_log_level,
+        log_dir=settings.log_dir,
+        max_size_mb=settings.log_max_size_mb,
+        backup_count=settings.log_backup_count,
+    )
     app = FastAPI(
         title=settings.app_name,
         version=settings.app_version,
