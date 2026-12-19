@@ -13,6 +13,15 @@ from app.core.logging import setup_logging
 
 logger = logging.getLogger(__name__)
 
+API_DESCRIPTION = """
+## Realtime chat (WebSocket)
+
+WebSocket endpoints can't be shown or tried in Swagger, so this one is described here.
+
+**URL:** `ws://<host>/api/v1/chat/ws` · **Try it in the browser:** [/chat](/chat)
+
+"""
+
 
 def create_app() -> FastAPI:
     settings = get_settings()
@@ -27,6 +36,7 @@ def create_app() -> FastAPI:
         title=settings.app_name,
         version=settings.app_version,
         debug=settings.debug,
+        description=API_DESCRIPTION,
     )
 
     app.include_router(api_router, prefix="/api/v1")
