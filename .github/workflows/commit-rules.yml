@@ -1,0 +1,41 @@
+name: Commit rules
+
+# Runs the same checks as the local git hooks (.githooks/) on every commit in a pull request,
+# so the rules hold even when hooks are not enabled locally.
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  commits:
+    name: Commit rules
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Check every commit in the pull request
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          MAX_FILES: 2
+        run: |
+          status=0
+          for sha in $(git rev-list --no-merges --reverse "$BASE..$HEAD"); do
+            subject=$(git log -1 --format=%s "$sha")
+            files=$(git show --name-only --format= "$sha" | grep -c . || true)
+            if [ "$files" -gt "$MAX_FILES" ]; then
+              echo "::error::${sha:0:7} changes $files files (max $MAX_FILES): $subject"
+              status=1
+            fi
+            git log -1 --format=%B "$sha" > /tmp/msg
+            if ! sh .githooks/commit-msg /tmp/msg; then
+              echo "::error::${sha:0:7} has an invalid message: $subject"
+              status=1
+            fi
+          done
+          exit $status
