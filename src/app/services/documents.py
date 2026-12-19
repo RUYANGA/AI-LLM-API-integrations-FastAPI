@@ -55,3 +55,13 @@ def _xlsx(data: bytes) -> str:
             parts.append(f"[Sheet: {sheet.title}]\n" + "\n".join(rows))
     workbook.close()
     return "\n\n".join(parts)
+
+
+def _pptx(data: bytes) -> str:
+    presentation = pptx.Presentation(io.BytesIO(data))
+    parts = []
+    for i, slide in enumerate(presentation.slides, 1):
+        texts = [shape.text_frame.text for shape in slide.shapes if shape.has_text_frame and shape.text_frame.text.strip()]
+        if texts:
+            parts.append(f"[Slide {i}]\n" + "\n".join(texts))
+    return "\n\n".join(parts)
