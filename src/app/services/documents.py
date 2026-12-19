@@ -17,3 +17,11 @@ IMAGE_TYPES = {
     ".webp": "image/webp",
     ".gif": "image/gif",
 }
+
+
+class UnsupportedFileError(ValueError):
+    pass
+
+
+class EmptyDocumentError(ValueError):
+    pass
