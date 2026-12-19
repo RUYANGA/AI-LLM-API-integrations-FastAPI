@@ -20,6 +20,8 @@ class Settings(BaseSettings):
     app_name: str
     app_version: str
     debug: bool
+    log_level: LogLevel
+    llm_sdk_log_level: LogLevel
 
     groq_api_key: str
     groq_base_url: str
