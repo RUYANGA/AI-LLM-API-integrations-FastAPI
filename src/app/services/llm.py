@@ -30,6 +30,15 @@ class LLMService:
         async for chunk in self._stream(self.vision_model, [{"role": "user", "content": content}]):
             yield chunk
 
+    async def ask_document_stream(self, message: str, filename: str, text: str, max_chars: int) -> AsyncIterator[str]:
+        note = ""
+        if len(text) > max_chars:
+            text = text[:max_chars]
+            note = f"\n(Only the first {max_chars} characters of the document are included.)"
+        prompt = f'Document "{filename}":\n<document>\n{text}\n</document>{note}\n\nQuestion: {message}'
+        async for chunk in self._stream(self.model, prompt):
+            yield chunk
+
     async def _stream(self, model: str, input: Any) -> AsyncIterator[str]:
         stream = await self.client.responses.create(
             model=model,
