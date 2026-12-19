@@ -20,6 +20,11 @@ class Settings(BaseSettings):
     app_name: str
     app_version: str
     debug: bool
+    log_level: LogLevel
+    llm_sdk_log_level: LogLevel
+    log_dir: Path
+    log_max_size_mb: Annotated[int, Field(ge=1)]
+    log_backup_count: Annotated[int, Field(ge=0)]
 
     groq_api_key: str
     groq_base_url: str
