@@ -56,3 +56,9 @@ def test_upload_text_document() -> None:
 def test_upload_rejects_unsupported_type() -> None:
     r = client.post(URL, files={"file": ("app.exe", b"MZ", "application/octet-stream")})
     assert r.status_code == 415
+
+
+def test_upload_rejects_too_large_image() -> None:
+    big = b"0" * (1024 * 1024 + 1)  # MAX_IMAGE_SIZE_MB is 1 in tests
+    r = client.post(URL, files={"file": ("big.png", big, "image/png")})
+    assert r.status_code == 413
