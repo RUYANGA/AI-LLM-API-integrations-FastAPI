@@ -57,3 +57,6 @@ def classify_provider_error(exc: openai.APIError) -> ErrorInfo:
     if isinstance(exc, openai.InternalServerError):
         return ErrorInfo("provider_error", "The AI provider had an internal error.", 502, retryable=True)
     return ErrorInfo("provider_error", "The AI provider returned an error.", 502, retryable=True)
+
+
+INTERNAL_ERROR = ErrorInfo("internal_error", "Something went wrong on the server.", 500, retryable=True)
