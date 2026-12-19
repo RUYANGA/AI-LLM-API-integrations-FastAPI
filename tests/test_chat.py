@@ -13,6 +13,9 @@ class FakeLLM:
         for part in ("echo", ": ", message):
             yield part
 
+    async def ask_image_stream(self, message: str, image: bytes, content_type: str) -> AsyncIterator[str]:
+        yield f"{content_type} {len(image)} bytes: {message}"
+
 
 app.dependency_overrides[get_llm_service] = lambda: FakeLLM()
 client = TestClient(app)
@@ -30,3 +33,12 @@ def test_chat_stream() -> None:
 
 def test_chat_rejects_empty_message() -> None:
     assert client.post("/api/v1/chat/stream", json={"message": ""}).status_code == 422
+
+
+URL = "/api/v1/chat/file/stream"
+
+
+def test_upload_image() -> None:
+    r = client.post(URL, data={"message": "what is this?"}, files={"file": ("pic.png", b"fakepng", "image/png")})
+    assert r.status_code == 200
+    assert r.text == "image/png 7 bytes: what is this?"
