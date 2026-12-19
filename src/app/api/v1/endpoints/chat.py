@@ -64,3 +64,41 @@ async def stream_response(chunks: AsyncIterator[str]) -> StreamingResponse:
 @router.post("/stream", summary="Ask a question and stream the answer as plain text")
 async def chat_stream(request: ChatRequest, llm: LLM) -> StreamingResponse:
     return await stream_response(llm.ask_stream(request.message))
+
+
+@router.post("/file/stream", summary="Upload an image or document, ask about it, and stream the answer")
+async def chat_file_stream(
+    llm: LLM,
+    settings: AppSettings,
+    file: Annotated[UploadFile, File(description=f"Supported: {', '.join(SUPPORTED_EXTENSIONS)}")],
+    message: Annotated[str, Form(min_length=1, max_length=8000)] = "Summarize this file.",
+) -> StreamingResponse:
+    extension = file_extension(file.filename)
+    is_image = extension in IMAGE_TYPES
+
+    if not is_image and extension not in SUPPORTED_EXTENSIONS:
+        raise HTTPException(
+            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+            detail=f"Unsupported file type. Allowed: {', '.join(SUPPORTED_EXTENSIONS)}.",
+        )
+
+    max_mb = settings.max_image_size_mb if is_image else settings.max_document_size_mb
+    data = await file.read(max_mb * MB + 1)
+    if len(data) > max_mb * MB:
+        raise HTTPException(status_code=status.HTTP_413_CONTENT_TOO_LARGE, detail=f"File is larger than {max_mb} MB.")
+    if not data:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="File is empty.")
+
+    if is_image:
+        return await stream_response(llm.ask_image_stream(message, data, IMAGE_TYPES[extension]))
+
+    try:
+        text = await run_in_threadpool(extract_text, file.filename, data)
+    except UnsupportedFileError as exc:
+        raise HTTPException(status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, detail=str(exc)) from exc
+    except EmptyDocumentError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)) from exc
+
+    return await stream_response(
+        llm.ask_document_stream(message, file.filename or "document", text, settings.max_document_chars)
+    )
