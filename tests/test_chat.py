@@ -104,3 +104,15 @@ def test_websocket_chat_streams_and_remembers() -> None:
             assert frames[-1]["content"] == "seen 1: fresh"
     finally:
         app.dependency_overrides[get_llm_service] = lambda: FakeLLM()
+
+
+def test_websocket_history_is_limited() -> None:
+    app.dependency_overrides[get_llm_service] = lambda: ConversationLLM()
+    try:
+        with client.websocket_connect("/api/v1/chat/ws") as ws:
+            for i in range(5):  # MAX_HISTORY_MESSAGES is 4 in tests
+                ws.send_json({"type": "message", "content": str(i)})
+                frames = [ws.receive_json() for _ in range(4)]
+            assert frames[-1]["content"] == "seen 4: 4"
+    finally:
+        app.dependency_overrides[get_llm_service] = lambda: FakeLLM()
