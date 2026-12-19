@@ -32,5 +32,17 @@ def _minimal_pdf(text: str) -> bytes:
     return out.getvalue()
 
 
+def _save(obj) -> bytes:
+    buffer = io.BytesIO()
+    obj.save(buffer)
+    return buffer.getvalue()
+
+
 def test_pdf() -> None:
     assert "Hello PDF" in extract_text("a.pdf", _minimal_pdf("Hello PDF"))
+
+
+def test_docx() -> None:
+    document = docx.Document()
+    document.add_paragraph("Hello Word")
+    assert "Hello Word" in extract_text("a.docx", _save(document))
