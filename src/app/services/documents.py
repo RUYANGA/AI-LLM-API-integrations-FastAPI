@@ -25,3 +25,9 @@ class UnsupportedFileError(ValueError):
 
 class EmptyDocumentError(ValueError):
     pass
+
+
+def _pdf(data: bytes) -> str:
+    reader = PdfReader(io.BytesIO(data))
+    pages = [page.extract_text() or "" for page in reader.pages]
+    return "\n\n".join(f"[Page {i}]\n{text}" for i, text in enumerate(pages, 1) if text.strip())
