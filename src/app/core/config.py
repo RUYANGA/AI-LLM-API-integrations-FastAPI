@@ -33,6 +33,8 @@ class Settings(BaseSettings):
     llm_max_retries: Annotated[int, Field(ge=0)]
     vision_model: str
     max_image_size_mb: int
+    max_document_size_mb: int
+    max_document_chars: int
     system_instructions: str
 
 
