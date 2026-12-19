@@ -46,3 +46,11 @@ def test_docx() -> None:
     document = docx.Document()
     document.add_paragraph("Hello Word")
     assert "Hello Word" in extract_text("a.docx", _save(document))
+
+
+def test_xlsx() -> None:
+    workbook = openpyxl.Workbook()
+    workbook.active.append(["name", "score"])
+    workbook.active.append(["Ana", 9])
+    text = extract_text("a.xlsx", _save(workbook))
+    assert "name | score" in text and "Ana | 9" in text
