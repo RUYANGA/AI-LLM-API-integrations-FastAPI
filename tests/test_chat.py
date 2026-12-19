@@ -67,3 +67,8 @@ def test_upload_rejects_too_large_image() -> None:
 def test_upload_rejects_empty_document() -> None:
     r = client.post(URL, files={"file": ("blank.txt", b"   ", "text/plain")})
     assert r.status_code == 422
+
+
+def test_upload_rejects_corrupt_document() -> None:
+    r = client.post(URL, files={"file": ("broken.docx", b"not a real docx", "application/octet-stream")})
+    assert r.status_code == 415
