@@ -93,3 +93,7 @@ EXTRACTORS: dict[str, Callable[[bytes], str]] = {
 }
 
 SUPPORTED_EXTENSIONS = sorted([*EXTRACTORS, *IMAGE_TYPES])
+
+
+def file_extension(filename: str | None) -> str:
+    return Path(filename or "").suffix.lower()
