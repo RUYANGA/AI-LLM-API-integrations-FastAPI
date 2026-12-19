@@ -26,3 +26,7 @@ def test_chat_stream() -> None:
     r = client.post("/api/v1/chat/stream", json={"message": "hi"})
     assert r.status_code == 200
     assert r.text == "echo: hi"
+
+
+def test_chat_rejects_empty_message() -> None:
+    assert client.post("/api/v1/chat/stream", json={"message": ""}).status_code == 422
