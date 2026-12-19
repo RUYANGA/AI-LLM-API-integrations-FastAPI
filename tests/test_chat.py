@@ -74,7 +74,6 @@ def test_upload_rejects_corrupt_document() -> None:
     assert r.status_code == 415
 
 
-
 class ConversationLLM(FakeLLM):
     """Answers with how many messages it received, so tests can check the history."""
 
