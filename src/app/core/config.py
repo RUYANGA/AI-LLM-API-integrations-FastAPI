@@ -23,3 +23,4 @@ class Settings(BaseSettings):
 
     groq_api_key: str
     groq_base_url: str
+    llm_model: str
