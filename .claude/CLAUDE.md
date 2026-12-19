@@ -10,6 +10,8 @@ source .venv/bin/activate
 pip install -e ".[dev]"   # install / refresh dependencies
 fastapi dev               # run locally (reloads on change) -> http://127.0.0.1:8000/docs
 pytest -q                 # run all tests; must pass before every commit
+ruff check src tests      # lint (CI fails on any finding)
+ruff format src tests     # format; CI runs `ruff format --check`
 ```
 
 ## Layout

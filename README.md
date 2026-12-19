@@ -1,5 +1,7 @@
 # AI-LLM-API-integrations-FastAPI
 
+[![CI](https://github.com/RUYANGA/AI-LLM-API-integrations-FastAPI/actions/workflows/ci.yml/badge.svg)](https://github.com/RUYANGA/AI-LLM-API-integrations-FastAPI/actions/workflows/ci.yml)
+
 A small FastAPI service that answers questions with an LLM through Groq's OpenAI-compatible API.
 
 ## Setup
@@ -110,6 +112,20 @@ When the file reaches `LOG_MAX_SIZE_MB` it is renamed `app.log.1`, `app.log.2`, 
 
 ```bash
 pytest
+```
+
+## Continuous integration
+
+GitHub Actions runs on every push to `main` and every pull request:
+
+- **CI** (`.github/workflows/ci.yml`): `ruff check`, `ruff format --check`, and `pytest` on Python 3.12 and 3.13
+- **Commit rules** (`.github/workflows/commit-rules.yml`): every commit in a pull request changes at most
+  2 files and has a Conventional Commits message (same checks as the local hooks in `.githooks/`)
+
+Run the same checks locally before pushing:
+
+```bash
+ruff check src tests && ruff format --check src tests && pytest -q
 ```
 
 ## Project structure
