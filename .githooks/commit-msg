@@ -1,0 +1,30 @@
+#!/bin/sh
+# Reject AI attribution and enforce the Conventional Commits format.
+msg_file="$1"
+
+# Lines git will keep (comment lines starting with # are removed by git).
+message=$(grep -v '^#' "$msg_file")
+subject=$(printf '%s\n' "$message" | grep -m1 .)
+
+if printf '%s\n' "$message" | grep -qiE 'co-authored-by:|claude|anthropic|generated with'; then
+    echo "commit-msg: remove AI attribution (Claude, Anthropic, Co-Authored-By, 'Generated with')." >&2
+    exit 1
+fi
+
+# Git's own merge and revert messages are fine as they are.
+case "$subject" in
+    Merge\ *|Revert\ *) exit 0 ;;
+esac
+
+pattern='^(feat|fix|refactor|test|docs|chore|perf|style|build|ci)(\([a-z0-9._-]+\))?!?: [^ ].*[^.]$'
+if ! printf '%s\n' "$subject" | grep -qE "$pattern"; then
+    echo "commit-msg: subject must follow Conventional Commits, e.g." >&2
+    echo "  feat(chat): add websocket reset message" >&2
+    echo "got: $subject" >&2
+    exit 1
+fi
+
+if [ "${#subject}" -gt 72 ]; then
+    echo "commit-msg: subject is ${#subject} characters; keep it to 72 or fewer." >&2
+    exit 1
+fi

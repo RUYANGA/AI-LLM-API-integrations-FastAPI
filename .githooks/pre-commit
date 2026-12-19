@@ -1,0 +1,13 @@
+#!/bin/sh
+# Reject commits that change more than MAX_FILES files.
+MAX_FILES=2
+
+files=$(git diff --cached --name-only)
+count=$(printf '%s\n' "$files" | grep -c .)
+
+if [ "$count" -gt "$MAX_FILES" ]; then
+    echo "pre-commit: $count files staged, but at most $MAX_FILES are allowed per commit." >&2
+    printf '%s\n' "$files" | sed 's/^/  /' >&2
+    echo "Unstage some with: git restore --staged <file>" >&2
+    exit 1
+fi
