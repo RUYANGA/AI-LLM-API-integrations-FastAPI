@@ -26,3 +26,11 @@ def _mark(handler: logging.Handler) -> logging.Handler:
     setattr(handler, _HANDLER_MARK, True)
     handler.setFormatter(logging.Formatter(LOG_FORMAT))
     return handler
+
+
+def _replace_handlers(logger: logging.Logger, handlers: list[logging.Handler]) -> None:
+    for old in [h for h in logger.handlers if getattr(h, _HANDLER_MARK, False)]:
+        logger.removeHandler(old)
+        old.close()
+    for handler in handlers:
+        logger.addHandler(handler)
