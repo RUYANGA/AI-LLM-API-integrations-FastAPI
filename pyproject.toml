@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ai-fastapi"
+version = "0.1.0"
+description = "FastAPI service that answers questions with an LLM via Groq"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi[standard]",
+    "openai",
+    "pydantic-settings",
+    "pypdf",
+    "python-docx",
+    "openpyxl",
+    "python-pptx",
+]
+
