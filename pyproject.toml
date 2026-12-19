@@ -27,3 +27,6 @@ where = ["src"]
 pythonpath = ["src"]
 testpaths = ["tests"]
 
+[tool.fastapi]
+entrypoint = "app.main:app"
+
