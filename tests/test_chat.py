@@ -62,3 +62,8 @@ def test_upload_rejects_too_large_image() -> None:
     big = b"0" * (1024 * 1024 + 1)  # MAX_IMAGE_SIZE_MB is 1 in tests
     r = client.post(URL, files={"file": ("big.png", big, "image/png")})
     assert r.status_code == 413
+
+
+def test_upload_rejects_empty_document() -> None:
+    r = client.post(URL, files={"file": ("blank.txt", b"   ", "text/plain")})
+    assert r.status_code == 422
