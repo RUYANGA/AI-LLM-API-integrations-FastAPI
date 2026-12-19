@@ -97,3 +97,19 @@ SUPPORTED_EXTENSIONS = sorted([*EXTRACTORS, *IMAGE_TYPES])
 
 def file_extension(filename: str | None) -> str:
     return Path(filename or "").suffix.lower()
+
+
+def extract_text(filename: str | None, data: bytes) -> str:
+    """Return the document's text. Raises UnsupportedFileError or EmptyDocumentError."""
+    extractor = EXTRACTORS.get(file_extension(filename))
+    if extractor is None:
+        raise UnsupportedFileError(f"Unsupported file type. Allowed: {', '.join(SUPPORTED_EXTENSIONS)}.")
+    try:
+        text = extractor(data)
+    except UnsupportedFileError:
+        raise
+    except Exception as exc:  # corrupt or mislabelled file
+        raise UnsupportedFileError("The file could not be read. It may be damaged or not match its extension.") from exc
+    if not text.strip():
+        raise EmptyDocumentError("No readable text found in the document (scanned PDFs and images of text are not supported).")
+    return text
