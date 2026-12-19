@@ -28,6 +28,13 @@ def create_app() -> FastAPI:
     async def health() -> dict[str, str]:
         return {"status": "ok"}
 
+    @app.exception_handler(openai.APIError)
+    async def provider_error_handler(_: Request, exc: openai.APIError) -> JSONResponse:
+        info = classify_provider_error(exc)
+        (logger.warning if info.retryable else logger.error)("AI provider error (%s): %s", info.code, exc)
+        headers = {"Retry-After": str(math.ceil(info.retry_after))} if info.retry_after else None
+        return JSONResponse(status_code=info.status_code, content=info.to_dict(), headers=headers)
+
     return app
 
 
