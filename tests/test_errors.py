@@ -154,3 +154,9 @@ def test_ws_unexpected_error_is_reported_not_crashing(use_llm) -> None:
         assert "bug" not in error["detail"]  # internal details are never leaked
         ws.send_json({"type": "reset"})
         assert ws.receive_json() == {"type": "reset"}
+
+
+def test_ws_binary_frame_is_rejected_politely() -> None:
+    with client.websocket_connect("/api/v1/chat/ws") as ws:
+        ws.send_bytes(b"\x00\x01")
+        assert ws.receive_json()["code"] == "invalid_json"
