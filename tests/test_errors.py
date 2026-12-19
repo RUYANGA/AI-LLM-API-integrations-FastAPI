@@ -160,3 +160,19 @@ def test_ws_binary_frame_is_rejected_politely() -> None:
     with client.websocket_connect("/api/v1/chat/ws") as ws:
         ws.send_bytes(b"\x00\x01")
         assert ws.receive_json()["code"] == "invalid_json"
+
+
+@pytest.mark.parametrize(
+    ("payload", "code"),
+    [
+        ([1, 2], "invalid_message"),
+        ({"type": "dance"}, "invalid_message"),
+        ({"type": "message", "content": 5}, "invalid_message"),
+        ({"type": "message", "content": "x" * 8001}, "message_too_long"),
+    ],
+)
+def test_ws_invalid_messages(payload, code) -> None:
+    with client.websocket_connect("/api/v1/chat/ws") as ws:
+        ws.send_json(payload)
+        error = ws.receive_json()
+        assert (error["code"], error["interrupted"], error["retryable"]) == (code, False, False)
