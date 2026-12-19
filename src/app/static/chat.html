@@ -4,6 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Realtime chat (WebSocket test)</title>
+<style>
+  :root { font-family: system-ui, sans-serif; color-scheme: light dark; }
+  body { max-width: 760px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; height: 100vh; box-sizing: border-box; }
+  header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  h1 { font-size: 1.1rem; margin: 0; flex: 1; }
+  #status { font-size: .85rem; }
+  #log { flex: 1; overflow-y: auto; border: 1px solid #8884; border-radius: 8px; padding: 12px; }
+  .msg { margin: 0 0 12px; white-space: pre-wrap; line-height: 1.45; }
+  .user { font-weight: 600; }
+  .user::before { content: "You: "; }
+  .ai::before { content: "AI: "; font-weight: 600; }
+  .error { color: #d33; }
+  form { display: flex; gap: 8px; margin-top: 12px; }
+  input { flex: 1; padding: 10px; font-size: 1rem; }
+  button { padding: 10px 14px; font-size: 1rem; }
+</style>
 </head>
 <body>
 <header>
