@@ -19,6 +19,46 @@ fastapi dev
 
 Interactive docs: http://127.0.0.1:8000/docs
 
+## Endpoints
+
+| Method | Path                  | Description                          |
+|--------|-----------------------|--------------------------------------|
+| GET    | `/health`             | Health check                         |
+| POST   | `/api/v1/chat/stream` | Answer streamed as plain text        |
+| POST   | `/api/v1/chat/file/stream` | Upload an image or document + question, answer streamed |
+| WS     | `/api/v1/chat/ws`     | Realtime chat over WebSocket, remembers the conversation |
+| GET    | `/chat`               | Browser page for trying the WebSocket chat |
+
+Request body:
+
+```json
+{ "message": "How do I check if a Python object is an instance of a class?" }
+```
+
+Streaming from the terminal:
+
+```bash
+curl -N -X POST http://127.0.0.1:8000/api/v1/chat/stream \
+  -H "Content-Type: application/json" \
+  -d '{"message": "What is a Python decorator?"}'
+```
+
+Asking about a file (multipart form; `message` is optional):
+
+```bash
+curl -N -X POST http://127.0.0.1:8000/api/v1/chat/file/stream \
+  -F "file=@report.pdf" \
+  -F "message=What are the key points?"
+```
+
+Supported files:
+
+- Images (`.jpg`, `.jpeg`, `.png`, `.webp`, `.gif`), sent to `VISION_MODEL`, up to `MAX_IMAGE_SIZE_MB`
+- Documents (`.pdf`, `.docx`, `.xlsx`, `.pptx`, `.csv`, `.txt`, `.md`, `.json`): text is extracted and sent to `LLM_MODEL`,
+  up to `MAX_DOCUMENT_SIZE_MB`; only the first `MAX_DOCUMENT_CHARS` characters are used
+
+Not supported: old `.doc` / `.xls` / `.ppt` formats and scanned PDFs (no text layer).
+
 ## Logging
 
 Uses Python's standard `logging` module, configured from `.env`:
