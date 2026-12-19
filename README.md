@@ -11,3 +11,11 @@ pip install -e ".[dev]"
 cp .env.example .env   # then put your Groq API key in .env
 ```
 
+## Run
+
+```bash
+fastapi dev
+```
+
+Interactive docs: http://127.0.0.1:8000/docs
+
