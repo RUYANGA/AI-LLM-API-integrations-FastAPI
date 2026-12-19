@@ -35,3 +35,8 @@ def status_error(cls: type[openai.APIStatusError], status: int, headers: dict | 
 def test_classify_provider_error(error, code, status, retryable) -> None:
     info = classify_provider_error(error)
     assert (info.code, info.status_code, info.retryable) == (code, status, retryable)
+
+
+def test_rate_limit_retry_after() -> None:
+    error = status_error(openai.RateLimitError, 429, {"retry-after": "12"})
+    assert classify_provider_error(error).retry_after == 12.0
