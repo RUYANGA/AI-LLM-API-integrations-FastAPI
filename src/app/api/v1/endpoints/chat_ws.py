@@ -46,3 +46,7 @@ class ClientError(Exception):
     def __init__(self, code: str, detail: str) -> None:
         super().__init__(detail)
         self.info = ErrorInfo(code, detail, 400, retryable=False)
+
+
+async def _send_error(websocket: WebSocket, info: ErrorInfo, interrupted: bool = False) -> None:
+    await websocket.send_json({"type": "error", **info.to_dict(), "interrupted": interrupted})
