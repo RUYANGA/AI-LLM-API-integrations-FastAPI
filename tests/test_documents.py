@@ -54,3 +54,10 @@ def test_xlsx() -> None:
     workbook.active.append(["Ana", 9])
     text = extract_text("a.xlsx", _save(workbook))
     assert "name | score" in text and "Ana | 9" in text
+
+
+def test_pptx() -> None:
+    presentation = pptx.Presentation()
+    slide = presentation.slides.add_slide(presentation.slide_layouts[1])
+    slide.shapes.title.text = "Hello Slides"
+    assert "Hello Slides" in extract_text("a.pptx", _save(presentation))
