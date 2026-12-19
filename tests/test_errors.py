@@ -176,3 +176,14 @@ def test_ws_invalid_messages(payload, code) -> None:
         ws.send_json(payload)
         error = ws.receive_json()
         assert (error["code"], error["interrupted"], error["retryable"]) == (code, False, False)
+
+
+# --- REST -----------------------------------------------------------------------
+
+
+def test_rest_rate_limit_sets_retry_after_header(use_llm) -> None:
+    use_llm(FailingLLM(status_error(openai.RateLimitError, 429, {"retry-after": "3"})))
+    r = client.post("/api/v1/chat/stream", json={"message": "hi"})
+    assert r.status_code == 429
+    assert r.headers["retry-after"] == "3"
+    assert r.json()["code"] == "rate_limited"
