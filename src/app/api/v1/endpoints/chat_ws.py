@@ -50,3 +50,22 @@ class ClientError(Exception):
 
 async def _send_error(websocket: WebSocket, info: ErrorInfo, interrupted: bool = False) -> None:
     await websocket.send_json({"type": "error", **info.to_dict(), "interrupted": interrupted})
+
+
+async def _receive(websocket: WebSocket) -> dict[str, Any]:
+    """Wait for the next client message and validate its shape."""
+    try:
+        data = await websocket.receive_json()
+    except (ValueError, KeyError) as exc:  # bad JSON, or a binary frame
+        raise ClientError("invalid_json", 'Send JSON text, e.g. {"type": "message", "content": "Hi"}.') from exc
+
+    if not isinstance(data, dict) or data.get("type") not in ("message", "reset"):
+        raise ClientError("invalid_message", 'Unknown message. "type" must be "message" or "reset".')
+
+    if data["type"] == "message":
+        content = data.get("content")
+        if not isinstance(content, str) or not content.strip():
+            raise ClientError("invalid_message", '"content" must be a non-empty string.')
+        if len(content) > MAX_MESSAGE_LENGTH:
+            raise ClientError("message_too_long", f"Message is longer than {MAX_MESSAGE_LENGTH} characters.")
+    return data
