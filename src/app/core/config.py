@@ -20,3 +20,6 @@ class Settings(BaseSettings):
     app_name: str
     app_version: str
     debug: bool
+
+    groq_api_key: str
+    groq_base_url: str
