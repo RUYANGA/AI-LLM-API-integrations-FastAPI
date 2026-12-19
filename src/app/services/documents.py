@@ -40,3 +40,18 @@ def _docx(data: bytes) -> str:
         for row in table.rows:
             parts.append(" | ".join(cell.text.strip() for cell in row.cells))
     return "\n".join(parts)
+
+
+def _xlsx(data: bytes) -> str:
+    workbook = openpyxl.load_workbook(io.BytesIO(data), read_only=True, data_only=True)
+    parts = []
+    for sheet in workbook.worksheets:
+        rows = [
+            " | ".join("" if v is None else str(v) for v in row)
+            for row in sheet.iter_rows(values_only=True)
+            if any(v is not None for v in row)
+        ]
+        if rows:
+            parts.append(f"[Sheet: {sheet.title}]\n" + "\n".join(rows))
+    workbook.close()
+    return "\n\n".join(parts)
