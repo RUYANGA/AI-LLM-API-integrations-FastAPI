@@ -29,3 +29,33 @@ logger = logging.getLogger(__name__)
 
 TEXT_STREAM = "text/plain; charset=utf-8"
 MB = 1024 * 1024
+
+
+async def stream_response(chunks: AsyncIterator[str]) -> StreamingResponse:
+    """Start the AI answer *before* sending the 200 response.
+
+    Errors when connecting to the provider (rate limit, bad key, timeout...) therefore become
+    proper HTTP errors via the app's exception handlers. Once text is flowing the status can't
+    change any more, so a later failure ends the stream with an "[Error: ...]" line instead.
+    """
+    try:
+        first = await anext(chunks)
+    except StopAsyncIteration:
+        first = ""
+
+    async def body() -> AsyncIterator[str]:
+        try:
+            yield first
+            async for chunk in chunks:
+                yield chunk
+        except openai.APIError as exc:
+            info = classify_provider_error(exc)
+            logger.warning("AI provider error mid-stream (%s): %s", info.code, exc)
+            yield f"\n\n[Error: {info.detail}]"
+        except Exception:
+            logger.exception("Unexpected error mid-stream")
+            yield f"\n\n[Error: {INTERNAL_ERROR.detail}]"
+        finally:
+            await chunks.aclose()
+
+    return StreamingResponse(body(), media_type=TEXT_STREAM)
