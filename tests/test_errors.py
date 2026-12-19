@@ -144,3 +144,13 @@ def test_ws_failed_question_is_not_kept_in_history(use_llm) -> None:
         assert ask(ws)[-1]["code"] == "provider_unavailable"
         assert ask(ws)[-1] == {"type": "done", "content": "ok"}
     assert seen == [1, 1]  # the failed question was dropped
+
+
+def test_ws_unexpected_error_is_reported_not_crashing(use_llm) -> None:
+    use_llm(FailingLLM(RuntimeError("bug")))
+    with client.websocket_connect("/api/v1/chat/ws") as ws:
+        error = ask(ws)[-1]
+        assert error["code"] == "internal_error"
+        assert "bug" not in error["detail"]  # internal details are never leaked
+        ws.send_json({"type": "reset"})
+        assert ws.receive_json() == {"type": "reset"}
