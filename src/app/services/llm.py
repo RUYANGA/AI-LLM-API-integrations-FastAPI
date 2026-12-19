@@ -39,6 +39,14 @@ class LLMService:
         async for chunk in self._stream(self.model, prompt):
             yield chunk
 
+    async def ask_conversation_stream(self, messages: list[dict[str, str]]) -> AsyncIterator[str]:
+        """Stream an answer to the last user message, with earlier messages as context.
+
+        `messages` is a list like [{"role": "user", "content": "..."}, {"role": "assistant", "content": "..."}].
+        """
+        async for chunk in self._stream(self.model, messages):
+            yield chunk
+
     async def _stream(self, model: str, input: Any) -> AsyncIterator[str]:
         stream = await self.client.responses.create(
             model=model,
