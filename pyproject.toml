@@ -17,3 +17,6 @@ dependencies = [
     "python-pptx",
 ]
 
+[project.optional-dependencies]
+dev = ["pytest"]
+
