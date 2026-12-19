@@ -106,3 +106,9 @@ Logs are also written to `logs/app.log` (folder set by `LOG_DIR`), including the
 When the file reaches `LOG_MAX_SIZE_MB` it is renamed `app.log.1`, `app.log.2`, … and only
 `LOG_BACKUP_COUNT` old files are kept. The `logs/` folder is ignored by git.
 
+## Tests
+
+```bash
+pytest
+```
+
