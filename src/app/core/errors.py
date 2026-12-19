@@ -34,3 +34,26 @@ def _retry_after(exc: openai.APIStatusError) -> float | None:
         if seconds > 0:
             return seconds
     return None
+
+
+def classify_provider_error(exc: openai.APIError) -> ErrorInfo:
+    if isinstance(exc, openai.APITimeoutError):
+        return ErrorInfo("timeout", "The AI provider took too long to answer.", 504, retryable=True)
+    if isinstance(exc, openai.APIConnectionError):
+        return ErrorInfo("provider_unavailable", "Could not reach the AI provider.", 503, retryable=True)
+    if isinstance(exc, openai.RateLimitError):
+        return ErrorInfo(
+            "rate_limited",
+            "AI provider rate limit reached. Try again later.",
+            429,
+            retryable=True,
+            retry_after=_retry_after(exc),
+        )
+    if isinstance(exc, (openai.AuthenticationError, openai.PermissionDeniedError)):
+        # Server misconfiguration (bad or missing API key): the user can't fix it by retrying.
+        return ErrorInfo("provider_auth", "The AI service is not configured correctly.", 502, retryable=False)
+    if isinstance(exc, (openai.BadRequestError, openai.UnprocessableEntityError)):
+        return ErrorInfo("provider_rejected", "The AI provider rejected the request.", 502, retryable=False)
+    if isinstance(exc, openai.InternalServerError):
+        return ErrorInfo("provider_error", "The AI provider had an internal error.", 502, retryable=True)
+    return ErrorInfo("provider_error", "The AI provider returned an error.", 502, retryable=True)
