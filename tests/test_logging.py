@@ -16,3 +16,10 @@ def test_logs_are_written_to_file_and_rotate(tmp_path) -> None:
         logger.info("x" * 400)
     assert (log_dir / f"{LOG_FILE_NAME}.1").exists()
     assert not (log_dir / f"{LOG_FILE_NAME}.3").exists()  # only backup_count old files are kept
+
+
+def test_setup_twice_does_not_duplicate_lines(tmp_path) -> None:
+    setup_logging("INFO", "WARNING", tmp_path, 1, 1)
+    setup_logging("INFO", "WARNING", tmp_path, 1, 1)
+    logging.getLogger("app.test").info("once")
+    assert (tmp_path / LOG_FILE_NAME).read_text().count("once") == 1
