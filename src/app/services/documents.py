@@ -65,3 +65,12 @@ def _pptx(data: bytes) -> str:
         if texts:
             parts.append(f"[Slide {i}]\n" + "\n".join(texts))
     return "\n\n".join(parts)
+
+
+def _decode(data: bytes) -> str:
+    for encoding in ("utf-8-sig", "latin-1"):
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    raise UnsupportedFileError("Could not read the file's text encoding.")
