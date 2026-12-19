@@ -65,3 +65,8 @@ def test_pptx() -> None:
 
 def test_csv() -> None:
     assert extract_text("a.csv", b"a,b\n1,2\n") == "a | b\n1 | 2"
+
+
+def test_unsupported_extension() -> None:
+    with pytest.raises(UnsupportedFileError):
+        extract_text("a.doc", b"old word file")
