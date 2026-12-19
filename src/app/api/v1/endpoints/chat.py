@@ -59,3 +59,8 @@ async def stream_response(chunks: AsyncIterator[str]) -> StreamingResponse:
             await chunks.aclose()
 
     return StreamingResponse(body(), media_type=TEXT_STREAM)
+
+
+@router.post("/stream", summary="Ask a question and stream the answer as plain text")
+async def chat_stream(request: ChatRequest, llm: LLM) -> StreamingResponse:
+    return await stream_response(llm.ask_stream(request.message))
