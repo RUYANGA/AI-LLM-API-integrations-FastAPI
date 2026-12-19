@@ -31,6 +31,11 @@ class Settings(BaseSettings):
     llm_model: str
     llm_timeout_seconds: Annotated[float, Field(gt=0)]
     llm_max_retries: Annotated[int, Field(ge=0)]
+    vision_model: str
+    max_image_size_mb: int
+    max_document_size_mb: int
+    max_document_chars: int
+    max_history_messages: Annotated[int, Field(ge=1)]
     system_instructions: str
 
 
