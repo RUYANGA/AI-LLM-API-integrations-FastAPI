@@ -79,3 +79,17 @@ def _decode(data: bytes) -> str:
         except UnicodeDecodeError:
             continue
     raise UnsupportedFileError("Could not read the file's text encoding.")
+
+
+EXTRACTORS: dict[str, Callable[[bytes], str]] = {
+    ".pdf": _pdf,
+    ".docx": _docx,
+    ".xlsx": _xlsx,
+    ".pptx": _pptx,
+    ".csv": _csv,
+    ".txt": _decode,
+    ".md": _decode,
+    ".json": _decode,
+}
+
+SUPPORTED_EXTENSIONS = sorted([*EXTRACTORS, *IMAGE_TYPES])
