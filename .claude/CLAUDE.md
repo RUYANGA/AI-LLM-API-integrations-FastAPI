@@ -21,3 +21,14 @@ pytest -q                 # run all tests; must pass before every commit
 - `src/app/schemas/`: request/response models
 - `tests/`: pytest; `conftest.py` sets fake settings so tests never use the real `.env` or key
 
+## Code rules
+
+- Every setting comes from `.env` via `Settings` in `core/config.py`. No hard-coded defaults.
+  When adding a setting, update `.env.example` and `tests/conftest.py` in the same change.
+- Never read, print, or commit `.env` or its values. Never commit `logs/`.
+- AI calls are async (`AsyncOpenAI`, `async for` over streams). Blocking work such as parsing files
+  goes through `run_in_threadpool`.
+- Provider errors are mapped in `core/errors.py`. REST and WebSocket must return the same error codes.
+- Use `logging.getLogger(__name__)`, never `print`.
+- Every new behaviour gets a test. Tests use fake LLM services and never call Groq.
+
