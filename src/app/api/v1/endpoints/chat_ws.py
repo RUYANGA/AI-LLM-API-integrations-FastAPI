@@ -69,3 +69,14 @@ async def _receive(websocket: WebSocket) -> dict[str, Any]:
         if len(content) > MAX_MESSAGE_LENGTH:
             raise ClientError("message_too_long", f"Message is longer than {MAX_MESSAGE_LENGTH} characters.")
     return data
+
+
+async def _stream_answer(websocket: WebSocket, llm: LLMService, context: list[dict[str, str]]) -> str:
+    """Send an answer piece by piece and return the full text."""
+    parts: list[str] = []
+    # aclosing() closes the provider stream right away if the client disconnects mid-answer.
+    async with aclosing(llm.ask_conversation_stream(context)) as stream:
+        async for chunk in stream:
+            parts.append(chunk)
+            await websocket.send_json({"type": "delta", "content": chunk})
+    return "".join(parts)
