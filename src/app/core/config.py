@@ -3,7 +3,6 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 from pydantic import BeforeValidator, Field
-
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 LogLevel = Annotated[
