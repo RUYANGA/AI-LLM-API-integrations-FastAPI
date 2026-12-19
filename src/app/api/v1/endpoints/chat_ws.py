@@ -38,3 +38,11 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/chat", tags=["chat"])
 
 MAX_MESSAGE_LENGTH = 8000
+
+
+class ClientError(Exception):
+    """A problem with what the client sent. Reported back; the connection stays open."""
+
+    def __init__(self, code: str, detail: str) -> None:
+        super().__init__(detail)
+        self.info = ErrorInfo(code, detail, 400, retryable=False)
