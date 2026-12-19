@@ -17,6 +17,10 @@ class LLMService:
         self.vision_model = vision_model
         self.instructions = instructions
 
+    async def ask_stream(self, message: str) -> AsyncIterator[str]:
+        async for chunk in self._stream(self.model, message):
+            yield chunk
+
     async def _stream(self, model: str, input: Any) -> AsyncIterator[str]:
         stream = await self.client.responses.create(
             model=model,
