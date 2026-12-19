@@ -51,3 +51,8 @@ def test_upload_text_document() -> None:
     r = client.post(URL, data={"message": "summarize"}, files={"file": ("notes.txt", b"hello world", "text/plain")})
     assert r.status_code == 200
     assert r.text == "notes.txt: hello world | summarize"
+
+
+def test_upload_rejects_unsupported_type() -> None:
+    r = client.post(URL, files={"file": ("app.exe", b"MZ", "application/octet-stream")})
+    assert r.status_code == 415
