@@ -35,6 +35,7 @@ class Settings(BaseSettings):
     max_image_size_mb: int
     max_document_size_mb: int
     max_document_chars: int
+    max_history_messages: Annotated[int, Field(ge=1)]
     system_instructions: str
 
 
