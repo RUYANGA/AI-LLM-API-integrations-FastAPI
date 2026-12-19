@@ -61,3 +61,7 @@ def test_pptx() -> None:
     slide = presentation.slides.add_slide(presentation.slide_layouts[1])
     slide.shapes.title.text = "Hello Slides"
     assert "Hello Slides" in extract_text("a.pptx", _save(presentation))
+
+
+def test_csv() -> None:
+    assert extract_text("a.csv", b"a,b\n1,2\n") == "a | b\n1 | 2"
