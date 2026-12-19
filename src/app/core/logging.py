@@ -34,3 +34,30 @@ def _replace_handlers(logger: logging.Logger, handlers: list[logging.Handler]) -
         old.close()
     for handler in handlers:
         logger.addHandler(handler)
+
+
+def setup_logging(level: str, sdk_level: str, log_dir: Path, max_size_mb: int, backup_count: int) -> None:
+    log_dir.mkdir(parents=True, exist_ok=True)
+    console = _mark(logging.StreamHandler())
+    log_file = _mark(
+        RotatingFileHandler(
+            log_dir / LOG_FILE_NAME,
+            maxBytes=max_size_mb * 1024 * 1024,
+            backupCount=backup_count,
+            encoding="utf-8",
+        )
+    )
+
+    app_logger = logging.getLogger("app")
+    app_logger.setLevel(level)
+    app_logger.propagate = False  # don't print twice if the root logger also has a handler
+    _replace_handlers(app_logger, [console, log_file])
+
+    for name in SDK_LOGGERS:
+        sdk_logger = logging.getLogger(name)
+        sdk_logger.setLevel(sdk_level)
+        sdk_logger.propagate = False
+        _replace_handlers(sdk_logger, [console, log_file])
+
+    for name in SERVER_LOGGERS:
+        _replace_handlers(logging.getLogger(name), [log_file])
