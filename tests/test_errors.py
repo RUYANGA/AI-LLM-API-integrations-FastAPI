@@ -18,6 +18,54 @@ def status_error(cls: type[openai.APIStatusError], status: int, headers: dict | 
     return cls("boom", response=httpx2.Response(status, request=REQUEST, headers=headers), body=None)
 
 
+class FailingLLM:
+    """Streams `before` chunks, then raises `error`."""
+
+    model = "fake-model"
+
+    def __init__(self, error: Exception, before: int = 0) -> None:
+        self.error, self.before = error, before
+        self.closed = False
+
+    async def ask_conversation_stream(self, messages: list[dict[str, str]]) -> AsyncIterator[str]:
+        try:
+            for i in range(self.before):
+                yield f"part{i} "
+            raise self.error
+        finally:
+            self.closed = True
+
+    async def ask_stream(self, message: str) -> AsyncIterator[str]:
+        raise self.error
+        yield ""  # pragma: no cover - makes this an async generator
+
+
+@pytest.fixture
+def use_llm():
+    def install(llm):
+        app.dependency_overrides[get_llm_service] = lambda: llm
+        return llm
+
+    previous = app.dependency_overrides.get(get_llm_service)
+    yield install
+    if previous:
+        app.dependency_overrides[get_llm_service] = previous
+    else:
+        app.dependency_overrides.pop(get_llm_service, None)
+
+
+client = TestClient(app)
+
+
+def ask(ws, text: str = "hi") -> list[dict]:
+    """Send a message and collect frames until done/error."""
+    ws.send_json({"type": "message", "content": text})
+    frames = []
+    while not frames or frames[-1]["type"] not in ("done", "error"):
+        frames.append(ws.receive_json())
+    return frames
+
+
 # --- classification ---------------------------------------------------------
 
 
@@ -54,3 +102,25 @@ def test_rate_limit_retry_after() -> None:
 def test_rate_limit_retry_after_headers(headers, expected) -> None:
     error = status_error(openai.RateLimitError, 429, headers)
     assert classify_provider_error(error).retry_after == expected
+
+
+# --- WebSocket ----------------------------------------------------------------
+
+
+def test_ws_rate_limit_mid_answer_is_reported_and_connection_survives(use_llm) -> None:
+    llm = use_llm(FailingLLM(status_error(openai.RateLimitError, 429, {"retry-after": "7"}), before=2))
+    with client.websocket_connect("/api/v1/chat/ws") as ws:
+        frames = ask(ws)
+        assert [f["type"] for f in frames] == ["start", "delta", "delta", "error"]
+        assert frames[-1] == {
+            "type": "error",
+            "code": "rate_limited",
+            "detail": "AI provider rate limit reached. Try again later.",
+            "retryable": True,
+            "retry_after": 7.0,
+            "interrupted": True,
+        }
+        # connection is still usable
+        ws.send_json({"type": "reset"})
+        assert ws.receive_json() == {"type": "reset"}
+    assert llm.closed
