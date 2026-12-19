@@ -32,5 +32,61 @@
   <input id="input" autocomplete="off" placeholder="Type a message and press Enter" autofocus>
   <button id="send">Send</button>
 </form>
+<script>
+  const log = document.getElementById("log");
+  const input = document.getElementById("input");
+  const statusEl = document.getElementById("status");
+  const send = document.getElementById("send");
+  let ws, current, retryDelay = 1000;
+
+  function add(cls, text) {
+    const p = document.createElement("p");
+    p.className = "msg " + cls;
+    p.textContent = text;
+    log.append(p);
+    log.scrollTop = log.scrollHeight;
+    return p;
+  }
+
+  function connect() {
+    const scheme = location.protocol === "https:" ? "wss" : "ws";
+    ws = new WebSocket(`${scheme}://${location.host}/api/v1/chat/ws`);
+    ws.onopen = () => { statusEl.textContent = "🟢 connected"; send.disabled = false; retryDelay = 1000; };
+    ws.onclose = (event) => {
+      if (current) { current.textContent += " [answer interrupted]"; current.classList.add("error"); current = null; }
+      statusEl.textContent = `🔴 disconnected (code ${event.code}), retrying in ${retryDelay / 1000} s…`;
+      send.disabled = true;
+      setTimeout(connect, retryDelay);
+      retryDelay = Math.min(retryDelay * 2, 30000);  // back off: 1, 2, 4 … 30 s
+    };
+    ws.onmessage = (event) => {
+      const data = JSON.parse(event.data);
+      if (data.type === "start") { current = add("ai", ""); send.disabled = true; }
+      else if (data.type === "delta") { current.textContent += data.content; log.scrollTop = log.scrollHeight; }
+      else if (data.type === "done") { current = null; send.disabled = false; input.focus(); }
+      else if (data.type === "reset") { log.replaceChildren(); add("ai", "New conversation started."); }
+      else if (data.type === "error") {
+        if (data.interrupted && current) { current.textContent += " [answer interrupted]"; current.classList.add("error"); current = null; }
+        let text = "Error: " + data.detail;
+        if (data.retry_after) text += ` Try again in ${Math.ceil(data.retry_after)} s.`;
+        else if (data.retryable) text += " You can try again.";
+        add("error", text);
+        send.disabled = false;
+      }
+    };
+  }
+
+  document.getElementById("form").onsubmit = (e) => {
+    e.preventDefault();
+    const text = input.value.trim();
+    if (!text || ws.readyState !== WebSocket.OPEN) return;
+    add("user", text);
+    ws.send(JSON.stringify({ type: "message", content: text }));
+    input.value = "";
+  };
+  document.getElementById("reset").onclick = () => ws.send(JSON.stringify({ type: "reset" }));
+
+  connect();
+</script>
 </body>
 </html>
