@@ -80,3 +80,64 @@ async def _stream_answer(websocket: WebSocket, llm: LLMService, context: list[di
             parts.append(chunk)
             await websocket.send_json({"type": "delta", "content": chunk})
     return "".join(parts)
+
+
+@router.websocket("/ws")
+async def chat_websocket(
+    websocket: WebSocket,
+    llm: Annotated[LLMService, Depends(get_llm_service)],
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> None:
+    await websocket.accept()
+    client = f"{websocket.client.host}:{websocket.client.port}" if websocket.client else "unknown"
+    logger.info("WebSocket chat connected: %s", client)
+    history: list[dict[str, str]] = []
+
+    try:
+        while True:
+            try:
+                data = await _receive(websocket)
+            except ClientError as exc:
+                await _send_error(websocket, exc.info)
+                continue
+
+            if data["type"] == "reset":
+                history.clear()
+                await websocket.send_json({"type": "reset"})
+                continue
+
+            history.append({"role": "user", "content": data["content"]})
+            # Keep only the most recent messages so requests stay within the model's limits.
+            context = history[-settings.max_history_messages :]
+
+            await websocket.send_json({"type": "start"})
+            try:
+                answer = await _stream_answer(websocket, llm, context)
+            except WebSocketDisconnect:
+                raise
+            except openai.APIError as exc:
+                info = classify_provider_error(exc)
+                log = logger.error if not info.retryable else logger.warning
+                log("AI provider error in WebSocket chat (%s): %s", info.code, exc)
+                history.pop()  # don't keep a question that got no answer
+                await _send_error(websocket, info, interrupted=True)
+                continue
+            except Exception:
+                if websocket.application_state != WebSocketState.CONNECTED:
+                    raise  # we can't talk to the client any more; let the outer handler clean up
+                logger.exception("Unexpected error in WebSocket chat")
+                history.pop()
+                await _send_error(websocket, INTERNAL_ERROR, interrupted=True)
+                continue
+
+            history.append({"role": "assistant", "content": answer})
+            del history[: -settings.max_history_messages]
+            await websocket.send_json({"type": "done", "content": answer})
+
+    except WebSocketDisconnect:
+        logger.info("WebSocket chat disconnected: %s", client)
+    except Exception:
+        # Unexpected failure outside an answer (or while sending): log it and close cleanly.
+        logger.exception("WebSocket chat failed")
+        if websocket.application_state == WebSocketState.CONNECTED:
+            await websocket.close(code=1011, reason="Internal server error")
