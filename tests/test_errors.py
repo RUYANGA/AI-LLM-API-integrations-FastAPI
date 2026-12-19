@@ -187,3 +187,15 @@ def test_rest_rate_limit_sets_retry_after_header(use_llm) -> None:
     assert r.status_code == 429
     assert r.headers["retry-after"] == "3"
     assert r.json()["code"] == "rate_limited"
+
+
+def test_rest_error_mid_stream_ends_with_error_line(use_llm) -> None:
+    class MidStreamFail(FailingLLM):
+        async def ask_stream(self, message: str) -> AsyncIterator[str]:
+            yield "partial "
+            raise openai.APIConnectionError(request=REQUEST)
+
+    use_llm(MidStreamFail(RuntimeError()))
+    r = client.post("/api/v1/chat/stream", json={"message": "hi"})
+    assert r.status_code == 200
+    assert r.text == "partial \n\n[Error: Could not reach the AI provider.]"
