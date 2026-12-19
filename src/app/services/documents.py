@@ -67,6 +67,11 @@ def _pptx(data: bytes) -> str:
     return "\n\n".join(parts)
 
 
+def _csv(data: bytes) -> str:
+    rows = csv.reader(io.StringIO(_decode(data)))
+    return "\n".join(" | ".join(row) for row in rows)
+
+
 def _decode(data: bytes) -> str:
     for encoding in ("utf-8-sig", "latin-1"):
         try:
