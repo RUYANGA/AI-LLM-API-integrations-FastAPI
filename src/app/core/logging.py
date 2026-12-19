@@ -1,0 +1,22 @@
+"""Logging setup with the standard library `logging` module.
+
+Logs go to the console and to a rotating file, `<LOG_DIR>/app.log`:
+when it reaches LOG_MAX_SIZE_MB it is renamed app.log.1 (then .2, ...) and a new one starts;
+only LOG_BACKUP_COUNT old files are kept.
+
+- LOG_LEVEL controls this app's own messages (loggers under `app.`) and the server's request log.
+- LLM_SDK_LOG_LEVEL controls the OpenAI SDK and its HTTP client. At DEBUG they log every request
+  to the AI provider, including retries. (The SDK's own OPENAI_LOG variable only works as a real
+  environment variable, not from .env, so this setting replaces it.)
+"""
+
+import logging
+from logging.handlers import RotatingFileHandler
+from pathlib import Path
+
+LOG_FORMAT = "%(asctime)s %(levelname)-8s %(name)s: %(message)s"
+LOG_FILE_NAME = "app.log"
+SDK_LOGGERS = ("openai", "httpx2", "httpx", "httpcore")
+SERVER_LOGGERS = ("uvicorn.error", "uvicorn.access")  # already print to the console; we add the file
+
+_HANDLER_MARK = "_ai_fastapi_handler"  # lets setup_logging run twice without duplicating handlers
