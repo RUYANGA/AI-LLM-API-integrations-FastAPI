@@ -16,6 +16,9 @@ class FakeLLM:
     async def ask_image_stream(self, message: str, image: bytes, content_type: str) -> AsyncIterator[str]:
         yield f"{content_type} {len(image)} bytes: {message}"
 
+    async def ask_document_stream(self, message: str, filename: str, text: str, max_chars: int) -> AsyncIterator[str]:
+        yield f"{filename}: {text} | {message}"
+
 
 app.dependency_overrides[get_llm_service] = lambda: FakeLLM()
 client = TestClient(app)
@@ -42,3 +45,9 @@ def test_upload_image() -> None:
     r = client.post(URL, data={"message": "what is this?"}, files={"file": ("pic.png", b"fakepng", "image/png")})
     assert r.status_code == 200
     assert r.text == "image/png 7 bytes: what is this?"
+
+
+def test_upload_text_document() -> None:
+    r = client.post(URL, data={"message": "summarize"}, files={"file": ("notes.txt", b"hello world", "text/plain")})
+    assert r.status_code == 200
+    assert r.text == "notes.txt: hello world | summarize"
