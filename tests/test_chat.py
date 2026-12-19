@@ -116,3 +116,13 @@ def test_websocket_history_is_limited() -> None:
             assert frames[-1]["content"] == "seen 4: 4"
     finally:
         app.dependency_overrides[get_llm_service] = lambda: FakeLLM()
+
+
+def test_websocket_rejects_bad_messages() -> None:
+    with client.websocket_connect("/api/v1/chat/ws") as ws:
+        ws.send_text("not json")
+        assert ws.receive_json()["type"] == "error"
+        ws.send_json({"type": "dance"})
+        assert ws.receive_json()["type"] == "error"
+        ws.send_json({"type": "message", "content": "   "})
+        assert ws.receive_json()["type"] == "error"
