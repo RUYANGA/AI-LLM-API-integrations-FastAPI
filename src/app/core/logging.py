@@ -20,3 +20,9 @@ SDK_LOGGERS = ("openai", "httpx2", "httpx", "httpcore")
 SERVER_LOGGERS = ("uvicorn.error", "uvicorn.access")  # already print to the console; we add the file
 
 _HANDLER_MARK = "_ai_fastapi_handler"  # lets setup_logging run twice without duplicating handlers
+
+
+def _mark(handler: logging.Handler) -> logging.Handler:
+    setattr(handler, _HANDLER_MARK, True)
+    handler.setFormatter(logging.Formatter(LOG_FORMAT))
+    return handler
