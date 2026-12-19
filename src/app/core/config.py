@@ -24,3 +24,5 @@ class Settings(BaseSettings):
     groq_api_key: str
     groq_base_url: str
     llm_model: str
+    llm_timeout_seconds: Annotated[float, Field(gt=0)]
+    llm_max_retries: Annotated[int, Field(ge=0)]
