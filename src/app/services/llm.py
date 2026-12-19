@@ -57,3 +57,15 @@ class LLMService:
         async for event in stream:
             if event.type == "response.output_text.delta":
                 yield event.delta
+
+
+@lru_cache
+def get_llm_service() -> LLMService:
+    settings = get_settings()
+    client = AsyncOpenAI(
+        api_key=settings.groq_api_key,
+        base_url=settings.groq_base_url,
+        timeout=settings.llm_timeout_seconds,
+        max_retries=settings.llm_max_retries,  # retries happen before streaming starts, never mid-answer
+    )
+    return LLMService(client, settings.llm_model, settings.vision_model, settings.system_instructions)
