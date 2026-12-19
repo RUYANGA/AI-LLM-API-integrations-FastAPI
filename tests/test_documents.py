@@ -70,3 +70,8 @@ def test_csv() -> None:
 def test_unsupported_extension() -> None:
     with pytest.raises(UnsupportedFileError):
         extract_text("a.doc", b"old word file")
+
+
+def test_empty_document() -> None:
+    with pytest.raises(EmptyDocumentError):
+        extract_text("a.txt", b"")
