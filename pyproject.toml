@@ -18,7 +18,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest"]
+dev = ["pytest", "ruff>=0.17,<0.18"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -26,6 +26,11 @@ where = ["src"]
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+src = ["src", "tests"]
 
 [tool.fastapi]
 entrypoint = "app.main:app"
