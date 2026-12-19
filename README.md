@@ -59,6 +59,40 @@ Supported files:
 
 Not supported: old `.doc` / `.xls` / `.ppt` formats and scanned PDFs (no text layer).
 
+## Realtime chat (WebSocket)
+
+Open http://127.0.0.1:8000/chat for a ready-made test page (Swagger cannot test WebSockets).
+
+Connect to `ws://127.0.0.1:8000/api/v1/chat/ws` and exchange JSON messages:
+
+| Direction | Message | Meaning |
+|-----------|---------|---------|
+| client → server | `{"type": "message", "content": "Hi"}` | Ask something |
+| client → server | `{"type": "reset"}` | Forget the conversation |
+| server → client | `{"type": "start"}` | An answer is starting |
+| server → client | `{"type": "delta", "content": "..."}` | Next piece of the answer |
+| server → client | `{"type": "done", "content": "..."}` | Answer finished (full text) |
+| server → client | `{"type": "reset"}` | Conversation cleared |
+| server → client | `{"type": "error", "detail": "..."}` | Problem; the connection stays open |
+
+Error messages look like:
+
+```json
+{"type": "error", "code": "rate_limited", "detail": "AI provider rate limit reached. Try again later.",
+ "retryable": true, "retry_after": 7.0, "interrupted": true}
+```
+
+- `code`: `invalid_json`, `invalid_message`, `message_too_long`, `timeout`, `provider_unavailable`,
+  `rate_limited`, `provider_auth`, `provider_rejected`, `provider_error`, `internal_error`
+- `retryable`: whether sending the message again can work; `retry_after`: seconds to wait, when known
+- `interrupted`: an answer had started; discard its partial text
+
+The REST endpoints return the same `code` / `detail` / `retryable` fields with a matching HTTP status
+(429 with a `Retry-After` header, 502, 503, 504). If the provider fails after an answer has started streaming,
+the text ends with an `[Error: ...]` line.
+
+The conversation lives as long as the connection. Only the last `MAX_HISTORY_MESSAGES` messages are sent to the model.
+
 ## Logging
 
 Uses Python's standard `logging` module, configured from `.env`:
