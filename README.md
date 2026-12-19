@@ -112,3 +112,24 @@ When the file reaches `LOG_MAX_SIZE_MB` it is renamed `app.log.1`, `app.log.2`, 
 pytest
 ```
 
+## Project structure
+
+```
+pyproject.toml               # Dependencies and tool config
+src/app/
+├── main.py                  # App factory, error handlers, /health
+├── core/config.py           # Settings loaded from .env
+├── core/errors.py           # Provider errors -> error codes
+├── core/logging.py          # Logging setup
+├── api/v1/router.py         # Collects v1 routes
+├── api/v1/endpoints/chat.py # /chat endpoints
+├── api/v1/endpoints/chat_ws.py # /chat/ws WebSocket
+├── static/chat.html         # WebSocket test page
+├── schemas/chat.py          # Request/response models
+├── services/documents.py    # Text extraction from uploaded files
+└── services/llm.py          # LLM client wrapper
+tests/
+├── conftest.py
+├── test_chat.py
+└── test_documents.py
+```
