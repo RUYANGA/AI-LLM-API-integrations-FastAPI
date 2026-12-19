@@ -21,6 +21,15 @@ class LLMService:
         async for chunk in self._stream(self.model, message):
             yield chunk
 
+    async def ask_image_stream(self, message: str, image: bytes, content_type: str) -> AsyncIterator[str]:
+        data_url = f"data:{content_type};base64,{base64.b64encode(image).decode()}"
+        content = [
+            {"type": "input_text", "text": message},
+            {"type": "input_image", "image_url": data_url},
+        ]
+        async for chunk in self._stream(self.vision_model, [{"role": "user", "content": content}]):
+            yield chunk
+
     async def _stream(self, model: str, input: Any) -> AsyncIterator[str]:
         stream = await self.client.responses.create(
             model=model,
