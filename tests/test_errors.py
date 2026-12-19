@@ -40,3 +40,17 @@ def test_classify_provider_error(error, code, status, retryable) -> None:
 def test_rate_limit_retry_after() -> None:
     error = status_error(openai.RateLimitError, 429, {"retry-after": "12"})
     assert classify_provider_error(error).retry_after == 12.0
+
+
+@pytest.mark.parametrize(
+    ("headers", "expected"),
+    [
+        ({"retry-after-ms": "1500", "retry-after": "9"}, 1.5),  # ms wins, like the SDK
+        ({"retry-after-ms": "0", "retry-after": "9"}, 9.0),  # non-positive ms is ignored
+        ({"retry-after": "soon"}, None),  # HTTP-date or junk: not a number of seconds
+        ({}, None),
+    ],
+)
+def test_rate_limit_retry_after_headers(headers, expected) -> None:
+    error = status_error(openai.RateLimitError, 429, headers)
+    assert classify_provider_error(error).retry_after == expected
