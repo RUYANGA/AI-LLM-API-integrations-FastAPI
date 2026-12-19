@@ -126,3 +126,9 @@ def test_websocket_rejects_bad_messages() -> None:
         assert ws.receive_json()["type"] == "error"
         ws.send_json({"type": "message", "content": "   "})
         assert ws.receive_json()["type"] == "error"
+
+
+def test_chat_page() -> None:
+    r = client.get("/chat")
+    assert r.status_code == 200
+    assert "/api/v1/chat/ws" in r.text
