@@ -124,3 +124,23 @@ def test_ws_rate_limit_mid_answer_is_reported_and_connection_survives(use_llm) -
         ws.send_json({"type": "reset"})
         assert ws.receive_json() == {"type": "reset"}
     assert llm.closed
+
+
+def test_ws_failed_question_is_not_kept_in_history(use_llm) -> None:
+    seen: list[int] = []
+
+    class FlakyLLM:
+        calls = 0
+
+        async def ask_conversation_stream(self, messages):
+            seen.append(len(messages))
+            FlakyLLM.calls += 1
+            if FlakyLLM.calls == 1:
+                raise openai.APIConnectionError(request=REQUEST)
+            yield "ok"
+
+    use_llm(FlakyLLM())
+    with client.websocket_connect("/api/v1/chat/ws") as ws:
+        assert ask(ws)[-1]["code"] == "provider_unavailable"
+        assert ask(ws)[-1] == {"type": "done", "content": "ok"}
+    assert seen == [1, 1]  # the failed question was dropped
